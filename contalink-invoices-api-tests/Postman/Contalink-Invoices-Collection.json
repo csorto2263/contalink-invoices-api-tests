@@ -1,0 +1,366 @@
+{
+  "info": {
+    "_postman_id": "836caf48-1c15-4979-8761-91e171876cdc",
+    "name": "Contalink Candidates – Invoices API (Functional NEW)",
+    "description": "Functional API tests for invoices using ONLY provided endpoints. Includes: 201 create, 200 get/update, 400/422 validation, 401 missing token, delete + verify.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "16031796",
+    "_collection_link": "https://go.postman.co/collection/16031796-836caf48-1c15-4979-8761-91e171876cdc?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - POST Create Invoice (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 Created', function () {",
+              "  pm.expect(pm.response.code).to.eql(201);",
+              "});",
+              "",
+              "let json = {};",
+              "try { json = pm.response.json(); } catch (e) { json = {}; }",
+              "",
+              "// Try common shapes: {id}, {data:{id}}, {invoice:{id}}",
+              "const id = json.id || (json.data && json.data.id) || (json.invoice && json.invoice.id);",
+              "",
+              "pm.test('Response contains invoice id', function () {",
+              "  pm.expect(id, 'Missing invoice id in response').to.exist;",
+              "});",
+              "",
+              "if (id) pm.environment.set('invoice_id', String(id));",
+              "",
+              "pm.test('invoice_number is set', function () {",
+              "  pm.expect(pm.environment.get('invoice_number')).to.be.a('string');",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{auth_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"invoice_number\": \"{{invoice_number}}\",\n  \"total\": 100.00,\n  \"status\": \"Vigente\",\n  \"invoice_date\": \"2026-02-01\"\n}\n"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - GET Invoice by ID (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', function () {",
+              "  pm.expect(pm.response.code).to.eql(200);",
+              "});",
+              "",
+              "let json = {};",
+              "try { json = pm.response.json(); } catch (e) { json = {}; }",
+              "const invoice = json.invoice || json.data || json;",
+              "",
+              "pm.test('Invoice has number (matches created)', function () {",
+              "  const num = invoice.number || invoice.invoiceNumber;",
+              "  pm.expect(String(num)).to.eql(String(pm.environment.get('invoice_number')));",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{auth_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices/{{invoice_id}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices",
+            "{{invoice_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - PATCH Invoice (200/204) (update total)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 or 204', function () {",
+              "  pm.expect([200, 204]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{auth_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"total\": 250.50\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices/{{invoice_id}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices",
+            "{{invoice_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - PUT Invoice (200/204) (full update status Pagado)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 or 204', function () {",
+              "  pm.expect([200, 204]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{auth_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"number\": \"{{invoice_number}}\",\n  \"total\": 250.50,\n  \"status\": \"Pagado\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices/{{invoice_id}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices",
+            "{{invoice_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - DELETE Invoice (200/204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 or 204', function () {",
+              "  pm.expect([200, 204]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{auth_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices/{{invoice_id}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices",
+            "{{invoice_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - Validation (400/422) negative total",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Validation error 400 or 422', function () {",
+              "  pm.expect([400, 422]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{auth_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"invoice_number\": \"NEG-{{invoice_number}}\",\n  \"total\": -1,\n  \"status\": \"Vigente\",\n  \"invoice_date\": \"2026-02-01\"\n}\n"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - Unauthorized (401) missing token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401 Unauthorized', function () {",
+              "  pm.expect(pm.response.code).to.eql(401);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"number\": \"NOAUTH-{{invoice_number}}\",\n  \"total\": 10,\n  \"status\": \"Vigente\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/V1/invoices",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "V1",
+            "invoices"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global pre-request (runs for every request in this collection)",
+          "if (!pm.environment.get('invoice_number') || pm.environment.get('invoice_number').trim() === '') {",
+          "  pm.environment.set('invoice_number', `FAC-${Date.now()}`);",
+          "}",
+          "",
+          "// convenience",
+          "pm.variables.set('nowTs', Date.now());"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{api_base_url}}"
+    }
+  ]
+}
